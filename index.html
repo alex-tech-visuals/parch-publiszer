@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pano publisher</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+#map{height:320px;border-radius:8px;margin:16px 0 4px;isolation:isolate}
+#where{margin:0 0 12px}
+:root{color-scheme:light dark;--bg:#e9eef0;--ink:#132a33;--field:#fff;--line:#8fa6ae;--go:#0b6e69;--go-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10232b;--ink:#e3eef0;--field:#19333d;--line:#52707a;--go:#62d0c4;--go-ink:#08211f}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{font:600 2rem/1.1 Georgia,serif;margin:0 0 16px}
+#drop{display:grid;place-items:center;aspect-ratio:2/1;border:2px dashed var(--line);border-radius:999px/50%;overflow:hidden;cursor:pointer;text-align:center}
+#drop.has{border-style:solid;border-radius:8px}
+#drop img{width:100%;height:100%;display:block}
+#file{position:absolute;opacity:0;width:1px}
+#file:focus+#drop{outline:3px solid var(--go)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+input:not([type=file]){box-sizing:border-box;width:100%;padding:9px;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px}
+button{width:100%;padding:12px;font:600 1rem system-ui,sans-serif;background:var(--go);color:var(--go-ink);border:0;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.5}
+#status{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Put your 360 photo on the map</h1>
+<input type="file" id="file" accept="image/jpeg">
+<label for="file" id="drop">Choose or drop a 360 JPEG<br>2:1, at least 3840 × 1920</label>
+<div id="map"></div>
+<p id="where">Click the map where the photo was taken.</p>
+<div class="row">
+  <label>Heading (0–360)<input id="heading" inputmode="decimal" value="0"></label>
+</div>
+<p><label>Google OAuth client ID<input id="client" placeholder="1234-abc.apps.googleusercontent.com"></label></p>
+<button id="go">Publish to Street View</button>
+<p id="status" role="status"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+const API = "https://streetviewpublish.googleapis.com/v1";
+const $ = id => document.getElementById(id);
+const say = text => $("status").textContent = text;
+let photo = null, taken = null, spot = null, pin = null;
+
+const map = L.map("map").setView([20, 0], 2);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+function setSpot(latlng) {
+  spot = latlng.wrap();
+  if (pin) pin.setLatLng(latlng);
+  else {
+    pin = L.circleMarker(latlng, { radius: 9, color: "#0b6e69", fillOpacity: .8 }).addTo(map);
+  }
+  $("where").textContent = `Pinned at ${spot.lat.toFixed(6)}, ${spot.lng.toFixed(6)}. Click again to move it.`;
+}
+
+function clearSpot() {
+  spot = null;
+  if (pin) pin.remove();
+  pin = null;
+  $("where").textContent = "Click the map where the photo was taken.";
+}
+
+map.on("click", e => setSpot(e.latlng));
+
+try { $("client").value = localStorage.getItem("clientId") || ""; } catch {}
+
+async function load(file) {
+  if (!file) return;
+  photo = null; taken = null;
+  clearSpot();
+  try {
+    const bmp = await createImageBitmap(file);
+    const { width, height } = bmp;
+    bmp.close();
+    if (file.type !== "image/jpeg" || width !== height * 2 || width < 3840)
+      throw new Error(`Need a 2:1 JPEG at least 3840 × 1920. This one is ${width} × ${height}.`);
+    photo = { file, width, height };
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    img.alt = "Selected panorama";
+    $("drop").replaceChildren(img);
+    $("drop").className = "has";
+  } catch (e) { return say(e.message); }
+  try {
+    const gps = await exifr.gps(file);
+    if (gps) { const at = L.latLng(gps.latitude, gps.longitude); setSpot(at); map.setView(at, 17); }
+    taken = (await exifr.parse(file))?.DateTimeOriginal || null;
+  } catch {}
+  say("Check the location, then publish.");
+}
+
+$("file").onchange = e => load(e.target.files[0]);
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+
+// Adds the 360 metadata Google requires. Image pixels are not re-encoded.
+async function withMetadata({ file, width, height }, heading) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (new TextDecoder("latin1").decode(data.subarray(0, 262144)).includes("GPano:ProjectionType")) return data;
+  const fields = { ProjectionType: "equirectangular", UsePanoramaViewer: "True",
+    FullPanoWidthPixels: width, FullPanoHeightPixels: height,
+    CroppedAreaImageWidthPixels: width, CroppedAreaImageHeightPixels: height,
+    CroppedAreaLeftPixels: 0, CroppedAreaTopPixels: 0, PoseHeadingDegrees: heading };
+  const attrs = Object.entries(fields).map(([k, v]) => `GPano:${k}="${v}"`).join(" ");
+  const xmp = new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" ' +
+    `xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" ${attrs}/></rdf:RDF></x:xmpmeta>`);
+  let pos = 2;
+  while (data[pos] === 0xff && (data[pos + 1] === 0xe0 || data[pos + 1] === 0xe1))
+    pos += 2 + data[pos + 2] * 256 + data[pos + 3];
+  const size = xmp.length + 2;
+  return new Uint8Array(await new Blob([data.subarray(0, pos),
+    new Uint8Array([0xff, 0xe1, size >> 8, size & 255]), xmp, data.subarray(pos)]).arrayBuffer());
+}
+
+function signIn(clientId) {
+  return new Promise((resolve, reject) => {
+    google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: "https://www.googleapis.com/auth/streetviewpublish",
+      callback: r => r.access_token ? resolve(r.access_token) : reject(new Error(r.error)),
+      error_callback: e => reject(new Error("Sign-in failed: " + e.type))
+    }).requestAccessToken();
+  });
+}
+
+async function send(step, url, options) {
+  let r;
+  try { r = await fetch(url, options); }
+  catch { throw new Error(`${step} was blocked or the connection dropped. If it repeats, the browser is likely blocking it (CORS).`); }
+  if (!r.ok) throw new Error(`${step} failed (${r.status}): ${(await r.text()).slice(0, 500)}`);
+  return r;
+}
+
+$("go").onclick = async () => {
+  const heading = $("heading").value.trim() === "" ? NaN : Number($("heading").value);
+  const clientId = $("client").value.trim();
+  if (!photo) return say("Choose a 360 photo first.");
+  if (!spot) return say("Click the map to set the location.");
+  if (!Number.isFinite(heading)) return say("Enter the heading as a number.");
+  if (!clientId) return say("Paste your OAuth client ID.");
+  if (!window.google) return say("Google sign-in hasn’t loaded. Check your connection or ad blocker.");
+  try { localStorage.setItem("clientId", clientId); } catch {}
+  $("go").disabled = true;
+  try {
+    say("Signing in…");
+    const auth = { Authorization: "Bearer " + await signIn(clientId) };
+    const json = { ...auth, "Content-Type": "application/json" };
+    say("Uploading…");
+    const body = await withMetadata(photo, ((heading % 360) + 360) % 360);
+    if (body.length > 75 * 1024 * 1024) throw new Error("File is over 75 MB.");
+    const { uploadUrl } = await (await send("Starting the upload", `${API}/photo:startUpload`,
+      { method: "POST", headers: json, body: "{}" })).json();
+    await send("Uploading the photo", uploadUrl, { method: "POST", body, headers: { ...auth,
+      "Content-Type": "image/jpeg", "X-Goog-Upload-Protocol": "raw",
+      "X-Goog-Upload-Content-Length": String(body.length) } });
+    const result = await (await send("Publishing", `${API}/photo`, { method: "POST", headers: json,
+      body: JSON.stringify({ uploadReference: { uploadUrl },
+        pose: { latLngPair: { latitude: spot.lat, longitude: spot.lng } },
+        captureTime: (taken instanceof Date ? taken : new Date()).toISOString() }) })).json();
+    say("Published. Google may take a while to process it.\n" + (result.shareLink || result.photoId?.id));
+  } catch (e) { say(e.message); }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>
