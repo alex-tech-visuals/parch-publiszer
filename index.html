@@ -23,6 +23,8 @@ button:focus-visible,#view:focus-visible,path:focus-visible{outline:3px solid #0
 #where{max-width:556px}
 input[type=text]{box-sizing:border-box;width:min(372px,100%);height:52px;padding:0 15px;font:inherit;background:#e6e6e6;border:0;border-radius:6px}
 #status{max-width:420px;overflow-wrap:anywhere}
+a,button.check{color:#0b4f3a;text-decoration:underline}
+button.check{background:none;height:auto;padding:4px}
 #status.warn{color:#d00000;font-size:12px}
 .wedge{pointer-events:none}
 .wedge path{pointer-events:auto;cursor:grab;touch-action:none;fill:#39858066;stroke:#398580;stroke-width:3}
@@ -323,7 +325,11 @@ document.querySelectorAll(".check").forEach(button => button.onclick = async () 
     else if (info.mapsPublishStatus === "REJECTED_UNKNOWN") say("Google rejected this photo and gave no reason.", true);
     else say("Google hasn’t published it yet. It may still be processing, so check again later.");
     if (info.shareLink) { $("link").href = info.shareLink; $("link").hidden = false; }
-  } catch (e) { say(e.message, true); }
+  } catch (e) {
+    if (e.message.startsWith("Checking failed (404)"))
+      say("Google is still processing your photo. Check again in a few hours.");
+    else say(e.message, true);
+  }
 });
 </script>
 </body>
