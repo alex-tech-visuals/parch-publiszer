@@ -24,8 +24,10 @@ button:focus-visible,#view:focus-visible,path:focus-visible{outline:3px solid #0
 input[type=text]{box-sizing:border-box;width:min(372px,100%);height:52px;padding:0 15px;font:inherit;background:#e6e6e6;border:0;border-radius:6px}
 #status{max-width:420px;overflow-wrap:anywhere}
 a,button.check{color:#0b4f3a;text-decoration:underline}
-button.check{background:none;height:auto;padding:4px}
-#status.warn{color:#d00000;font-size:12px}
+button.check{background:none;height:auto;padding:0;font-weight:400}
+.links{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:8px}
+#maps a{margin-left:6px}
+#status.warn{color:#d00000;font-size:16px;margin-bottom:10px}
 .wedge{pointer-events:none}
 .wedge path{pointer-events:auto;cursor:grab;touch-action:none;fill:#39858066;stroke:#398580;stroke-width:3}
 </style>
@@ -36,7 +38,6 @@ button.check{background:none;height:auto;padding:4px}
   <small>Step 1 / 3</small>
   <p>Welcome to Parch Publiszer. Upload a 360 panorama to get started.</p>
   <button class="pick">Upload 360 photo</button>
-  <button class="check" hidden>Check last upload</button>
 </section>
 <section id="preview" hidden>
   <div id="view" tabindex="0" aria-label="360 preview. Drag or use arrow keys to look around.">
@@ -58,8 +59,10 @@ button.check{background:none;height:auto;padding:4px}
   <small>Photo published</small>
   <p>Photo published. Thank you for using Parch Publiszer.</p>
   <button class="pick">Upload 360 photo</button>
-  <button class="check">Check status</button>
-  <a id="link" target="_blank" rel="noopener">View on Google Maps</a>
+  <div class="links">
+    <button class="check">Check last upload</button>
+    <span id="maps">· <a id="link" target="_blank" rel="noopener">View on Google Maps</a></span>
+  </div>
 </section>
 <p id="status" role="status"></p>
 <footer>Parch Publiszer</footer>
@@ -304,7 +307,7 @@ $("go").onclick = async () => {
     try { localStorage.setItem("lastPhoto", result.photoId.id); } catch {}
     lastPhoto = result.photoId.id;
     show("done");
-    $("link").hidden = !result.shareLink;
+    $("maps").hidden = !result.shareLink;
     if (result.shareLink) $("link").href = result.shareLink;
   } catch (e) { say(e.message, true); }
   $("go").disabled = false;
@@ -313,7 +316,6 @@ $("go").onclick = async () => {
 /* Ask Google what happened to the last upload */
 let lastPhoto = null;
 try { lastPhoto = localStorage.getItem("lastPhoto"); } catch {}
-document.querySelector("#s1 .check").hidden = !lastPhoto;
 document.querySelectorAll(".check").forEach(button => button.onclick = async () => {
   const clientId = $("client").value.trim();
   if (!lastPhoto || !clientId || !window.google) return say("Can’t check yet. Reload the page and try again.", true);
@@ -324,7 +326,7 @@ document.querySelectorAll(".check").forEach(button => button.onclick = async () 
     if (info.mapsPublishStatus === "PUBLISHED") say("Google says: published on Maps.");
     else if (info.mapsPublishStatus === "REJECTED_UNKNOWN") say("Google rejected this photo and gave no reason.", true);
     else say("Google hasn’t published it yet. It may still be processing, so check again later.");
-    if (info.shareLink) { $("link").href = info.shareLink; $("link").hidden = false; }
+    if (info.shareLink) { $("link").href = info.shareLink; $("maps").hidden = false; }
   } catch (e) {
     if (e.message.startsWith("Checking failed (404)"))
       say("Google is still processing your photo. Check again in a few hours.");
