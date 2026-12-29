@@ -1,338 +1,602 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parch Publiszer</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>
-body{margin:0;background:#fff;color:#000;font:16px/1.25 "Instrument Sans",system-ui,sans-serif;text-align:center}
-main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:24px 16px}
-section{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:20px;width:100%}
-section[hidden]{display:none}
-p{margin:0;max-width:320px}
-small,footer{font-size:12px;text-transform:uppercase}
-button{font:500 16px "Instrument Sans",system-ui,sans-serif;background:#398580;color:#fff;border:0;border-radius:6px;height:52px;padding:0 15px;cursor:pointer}
-button:disabled{opacity:.5}
-button:focus-visible,#view:focus-visible,path:focus-visible{outline:3px solid #000}
-#view{position:relative;width:min(572px,92vw);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#111;cursor:grab;touch-action:none}
-#view canvas{display:block;width:100%!important;height:100%!important}
-#view button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-#map{width:min(556px,100%);height:303px;border-radius:6px;isolation:isolate}
-#where{max-width:556px}
-input[type=text]{box-sizing:border-box;width:min(372px,100%);height:52px;padding:0 15px;font:inherit;background:#e6e6e6;border:0;border-radius:6px}
-#status{max-width:420px;overflow-wrap:anywhere}
-a,button.check{color:#0b4f3a;text-decoration:underline}
-button.check{background:none;height:auto;padding:0;font-weight:400}
-.links{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:8px}
-#maps a{margin-left:6px}
-#status.warn{color:#d00000;font-size:16px;margin-bottom:10px}
-.wedge{pointer-events:none}
-.wedge path{pointer-events:auto;cursor:grab;touch-action:none;fill:#39858066;stroke:#398580;stroke-width:3}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parch Publiszer</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <style>
+    body {
+      margin: 0;
+      background: #fff;
+      color: #000;
+      font: 16px/1.25 "Instrument Sans", system-ui, sans-serif;
+      text-align: center
+    }
+
+    main {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+      padding: 24px 16px
+    }
+
+    section {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%
+    }
+
+    section[hidden] {
+      display: none
+    }
+
+    p {
+      margin: 0;
+      max-width: 320px
+    }
+
+    small,
+    footer {
+      font-size: 12px;
+      text-transform: uppercase
+    }
+
+    button {
+      font: 500 16px "Instrument Sans", system-ui, sans-serif;
+      background: #398580;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      height: 52px;
+      padding: 0 15px;
+      cursor: pointer
+    }
+
+    button:disabled {
+      opacity: .5
+    }
+
+    button:focus-visible,
+    #view:focus-visible,
+    path:focus-visible {
+      outline: 3px solid #000
+    }
+
+    #view {
+      position: relative;
+      width: min(572px, 92vw);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #111;
+      cursor: grab;
+      touch-action: none
+    }
+
+    #view canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important
+    }
+
+    #view button {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%)
+    }
+
+    #map {
+      width: min(556px, 100%);
+      height: 303px;
+      border-radius: 6px;
+      isolation: isolate
+    }
+
+    #where {
+      max-width: 556px
+    }
+
+    input[type=text] {
+      box-sizing: border-box;
+      width: min(372px, 100%);
+      height: 52px;
+      padding: 0 15px;
+      font: inherit;
+      background: #e6e6e6;
+      border: 0;
+      border-radius: 6px
+    }
+
+    #status {
+      max-width: 420px;
+      overflow-wrap: anywhere
+    }
+
+    a,
+    button.check,
+    button.text {
+      color: #0b4f3a;
+      text-decoration: underline
+    }
+
+    button.check,
+    button.text {
+      background: none;
+      height: auto;
+      padding: 0;
+      font-weight: 400
+    }
+
+    button[hidden] {
+      display: none
+    }
+
+    .wedge circle {
+      pointer-events: auto;
+      cursor: move
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      gap: 8px
+    }
+
+    #maps a {
+      margin-left: 6px
+    }
+
+    #status.warn {
+      color: #d00000;
+      font-size: 16px;
+      margin-bottom: 10px
+    }
+
+    /* .wedge {
+      pointer-events: none
+    } */
+
+    .wedge path {
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      fill: #39858066;
+      stroke: #398580;
+      stroke-width: 3
+    }
+  </style>
 </head>
+
 <body>
-<main>
-<section id="s1">
-  <small>Step 1 / 3</small>
-  <p>Welcome to Parch Publiszer. Upload a 360 panorama to get started.</p>
-  <button class="pick">Upload 360 photo</button>
-</section>
-<section id="preview" hidden>
-  <div id="view" tabindex="0" aria-label="360 preview. Drag or use arrow keys to look around.">
-    <button id="toMap">Next step</button>
-  </div>
-</section>
-<section id="s2" hidden>
-  <small>Step 2 / 3</small>
-  <div id="map"></div>
-  <small id="where"></small>
-  <button id="toPublish" disabled>Next step</button>
-</section>
-<section id="s3" hidden>
-  <small>Step 3 / 3</small>
-  <input type="text" id="client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID">
-  <button id="go">Publish!</button>
-</section>
-<section id="done" hidden>
-  <small>Photo published</small>
-  <p>Photo published. Thank you for using Parch Publiszer.</p>
-  <button class="pick">Upload 360 photo</button>
-  <div class="links">
-    <button class="check">Check last upload</button>
-    <span id="maps">· <a id="link" target="_blank" rel="noopener">View on Google Maps</a></span>
-  </div>
-</section>
-<p id="status" role="status"></p>
-<footer>Parch Publiszer</footer>
-<input type="file" id="file" accept="image/jpeg" hidden>
-</main>
+  <main>
+    <section id="s1">
+      <small>Step 1 / 3</small>
+      <p>Welcome to Parch Publiszer. Upload a 360 panorama to get started.</p>
+      <button class="pick">Upload 360 photo</button>
+      <button id="makeTour">Make a tour</button>
+      <button class="text" id="unfinished" hidden>Unfinished tour</button>
+    </section>
+    <section id="preview" hidden>
+      <div id="view" tabindex="0" aria-label="360 preview. Drag or use arrow keys to look around.">
+        <button id="toMap">Next step</button>
+      </div>
+    </section>
+    <section id="s2" hidden>
+      <small id="step2">Step 2 / 3</small>
+      <div id="map"></div>
+      <small id="where"></small>
+      <button id="addNext" hidden disabled>Add next</button>
+      <button id="toPublish" disabled>Next step</button>
+    </section>
+    <section id="s3" hidden>
+      <small>Step 3 / 3</small>
+      <input type="text" id="client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID">
+      <button id="go">Publish!</button>
+    </section>
+    <section id="done" hidden>
+      <small id="doneTitle">Photo published</small>
+      <p id="doneText">Photo published. Thank you for using Parch Publiszer.</p>
+      <button class="pick">Upload 360 photo</button>
+      <div class="links">
+        <button class="check">Check last upload</button>
+        <span id="maps">· <a id="link" target="_blank" rel="noopener">View on Google Maps</a></span>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <footer>Parch Publiszer</footer>
+    <input type="file" id="file" accept="image/jpeg" hidden>
+  </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
-<script src="https://accounts.google.com/gsi/client" async></script>
-<script>
-const API = "https://streetviewpublish.googleapis.com/v1";
-const $ = id => document.getElementById(id);
-const say = (text, warn = false) => {
-  $("status").textContent = text;
-  $("status").classList.toggle("warn", warn);
-};
-const turn = deg => ((deg % 360) + 360) % 360;
-let photo = null, taken = null, spot = null, heading = 0;
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <script>
+    const API = "https://streetviewpublish.googleapis.com/v1";
+    const $ = id => document.getElementById(id);
+    const say = (text, warn = false) => {
+      $("status").textContent = text;
+      $("status").classList.toggle("warn", warn);
+    };
+    const turn = deg => ((deg % 360) + 360) % 360;
+    let photo = null, taken = null, spot = null, heading = 0;
+    let tourMode = false, adding = false, tour = [], saved = null;
+    try { saved = JSON.parse(localStorage.getItem("tour")); } catch { }
 
-function show(id) {
-  document.querySelectorAll("section").forEach(s => s.hidden = s.id !== id);
-  say("");
-}
-try { $("client").value = localStorage.getItem("clientId") || ""; } catch {}
+    function show(id) {
+      document.querySelectorAll("section").forEach(s => s.hidden = s.id !== id);
+      say("");
+    }
+    try { $("client").value = localStorage.getItem("clientId") || ""; } catch { }
 
-/* 3D preview */
-let renderer, camera, scene, ball, yaw, pitch;
-function draw() {
-  camera.rotation.set(pitch, yaw, 0, "YXZ");
-  renderer.render(scene, camera);
-}
-function preview(bmp) {
-  if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(572, 572, false);
-    $("view").prepend(renderer.domElement);
-    scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(80, 1, 1, 1100);
-    const geometry = new THREE.SphereGeometry(500, 60, 40);
-    geometry.scale(-1, 1, 1);
-    ball = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-    scene.add(ball);
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.min(4096, renderer.capabilities.maxTextureSize);
-  canvas.height = canvas.width / 2;
-  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  if (ball.material.map) ball.material.map.dispose();
-  ball.material.map = new THREE.CanvasTexture(canvas);
-  ball.material.needsUpdate = true;
-  yaw = Math.PI / 2; pitch = 0;
-  draw();
-}
-function look(dx, dy) {
-  yaw += dx;
-  pitch = Math.max(-1.5, Math.min(1.5, pitch + dy));
-  draw();
-}
-let last = null;
-$("view").onpointerdown = e => {
-  if (e.target.tagName === "BUTTON") return;
-  last = e;
-  $("view").setPointerCapture(e.pointerId);
-};
-$("view").onpointermove = e => {
-  if (!last) return;
-  look((e.clientX - last.clientX) * .004, (e.clientY - last.clientY) * .004);
-  last = e;
-};
-$("view").onpointerup = $("view").onpointercancel = () => last = null;
-$("view").onkeydown = e => {
-  const step = { ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
-  if (step) { e.preventDefault(); look(...step); }
-};
+    /* 3D preview */
+    let renderer, camera, scene, ball, yaw, pitch;
+    function draw() {
+      camera.rotation.set(pitch, yaw, 0, "YXZ");
+      renderer.render(scene, camera);
+    }
+    function preview(bmp) {
+      if (!renderer) {
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(572, 572, false);
+        $("view").prepend(renderer.domElement);
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(80, 1, 1, 1100);
+        const geometry = new THREE.SphereGeometry(500, 60, 40);
+        geometry.scale(-1, 1, 1);
+        ball = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+        scene.add(ball);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.min(4096, renderer.capabilities.maxTextureSize);
+      canvas.height = canvas.width / 2;
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      if (ball.material.map) ball.material.map.dispose();
+      ball.material.map = new THREE.CanvasTexture(canvas);
+      ball.material.needsUpdate = true;
+      yaw = Math.PI / 2; pitch = 0;
+      draw();
+    }
+    function look(dx, dy) {
+      yaw += dx;
+      pitch = Math.max(-1.5, Math.min(1.5, pitch + dy));
+      draw();
+    }
+    let last = null;
+    $("view").onpointerdown = e => {
+      if (e.target.tagName === "BUTTON") return;
+      last = e;
+      $("view").setPointerCapture(e.pointerId);
+    };
+    $("view").onpointermove = e => {
+      if (!last) return;
+      look((e.clientX - last.clientX) * .004, (e.clientY - last.clientY) * .004);
+      last = e;
+    };
+    $("view").onpointerup = $("view").onpointercancel = () => last = null;
+    $("view").onkeydown = e => {
+      const step = { ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
+      if (step) { e.preventDefault(); look(...step); }
+    };
 
-/* Map with rotation wedge */
-const map = L.map("map").setView([20, 0], 2);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
-const icon = L.divIcon({ className: "wedge", iconSize: [140, 140], html:
-  '<svg width="140" height="140" viewBox="-70 -70 140 140">' +
-  '<g><path tabindex="0" role="slider" aria-label="Rotation" d="M0 0L-44 -44A62 62 0 0 1 44 -44ZM0 0V-62"/></g>' +
-  '<circle r="12" fill="#398580" stroke="#0b5c58" stroke-width="3"/></svg>' });
-const pin = L.marker([0, 0], { icon, keyboard: false });
-
-function describe() {
-  if (!spot) return $("where").textContent = "Click the map to pin your photo";
-  const part = (v, pos, neg) => {
-    const minutes = Math.round(Math.abs(v) * 60);
-    return `${Math.floor(minutes / 60)}°${minutes % 60}′ ${v < 0 ? neg : pos}`;
-  };
-  $("where").textContent = `Pinned: ${part(spot.lat, "N", "S")}, ${part(spot.lng, "E", "W")}, rotation ${Math.round(heading) % 360}°. Drag the wedge to rotate.`;
-}
-function rotate(deg) {
-  heading = turn(deg);
-  pin.getElement()?.querySelector("g").setAttribute("transform", `rotate(${heading})`);
-  describe();
-}
-function setSpot(latlng) {
-  spot = latlng.wrap();
-  if (!map.hasLayer(pin)) {
-    pin.setLatLng(latlng).addTo(map);
-    const wedge = pin.getElement().querySelector("path");
-    wedge.addEventListener("pointerdown", e => {
-      e.stopPropagation();
-      map.dragging.disable();
-      const move = m => {
-        const centre = map.latLngToContainerPoint(pin.getLatLng());
-        const at = map.mouseEventToContainerPoint(m);
-        rotate(Math.atan2(at.x - centre.x, centre.y - at.y) * 180 / Math.PI);
-      };
-      const stop = () => {
-        removeEventListener("pointermove", move);
-        map.dragging.enable();
-      };
-      addEventListener("pointermove", move);
-      addEventListener("pointerup", stop, { once: true });
+    /* Map with rotation wedge */
+    const map = L.map("map").setView([20, 0], 2);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    const icon = L.divIcon({
+      className: "wedge", iconSize: [140, 140], html:
+        '<svg width="140" height="140" viewBox="-70 -70 140 140">' +
+        '<g><path tabindex="0" role="slider" aria-label="Rotation" d="M0 0L-44 -44A62 62 0 0 1 44 -44ZM0 0V-62"/></g>' +
+        '<circle r="12" fill="#398580" stroke="#0b5c58" stroke-width="3"/></svg>'
     });
-    wedge.addEventListener("keydown", e => {
-      const step = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
-      if (step) { e.preventDefault(); e.stopPropagation(); rotate(heading + step); }
+    const pin = L.marker([0, 0], { icon, keyboard: false, draggable: true });
+    const path = L.layerGroup().addTo(map);
+    function drawPath() {
+      path.clearLayers();
+      if (!tourMode) return;
+      const points = tour.map(t => t.spot);
+      points.forEach(p => L.circleMarker(p, { radius: 7, color: "#398580", fillOpacity: 1, interactive: false }).addTo(path));
+      if (spot) points.push(spot);
+      L.polyline(points, { color: "#398580", interactive: false }).addTo(path);
+    }
+    pin.on("drag", () => { spot = pin.getLatLng().wrap(); describe(); drawPath(); });
+
+    function describe() {
+      if (!spot) return $("where").textContent = "Click the map to pin your photo";
+      const part = (v, pos, neg) => {
+        const minutes = Math.round(Math.abs(v) * 60);
+        return `${Math.floor(minutes / 60)}°${minutes % 60}′ ${v < 0 ? neg : pos}`;
+      };
+      $("where").textContent = `Pinned: ${part(spot.lat, "N", "S")}, ${part(spot.lng, "E", "W")}, rotation ${Math.round(heading) % 360}°. Drag the wedge to rotate.`;
+    }
+    function rotate(deg) {
+      heading = turn(deg);
+      pin.getElement()?.querySelector("g").setAttribute("transform", `rotate(${heading})`);
+      describe();
+    }
+    function setSpot(latlng) {
+      spot = latlng.wrap();
+      if (!map.hasLayer(pin)) {
+        pin.setLatLng(latlng).addTo(map);
+        const wedge = pin.getElement().querySelector("path");
+        wedge.addEventListener("pointerdown", e => {
+          e.stopPropagation();
+          map.dragging.disable();
+          const move = m => {
+            const centre = map.latLngToContainerPoint(pin.getLatLng());
+            const at = map.mouseEventToContainerPoint(m);
+            rotate(Math.atan2(at.x - centre.x, centre.y - at.y) * 180 / Math.PI);
+          };
+          const stop = () => {
+            removeEventListener("pointermove", move);
+            map.dragging.enable();
+          };
+          addEventListener("pointermove", move);
+          addEventListener("pointerup", stop, { once: true });
+        });
+        wedge.addEventListener("keydown", e => {
+          const step = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
+          if (step) { e.preventDefault(); e.stopPropagation(); rotate(heading + step); }
+        });
+        L.DomEvent.disableClickPropagation(pin.getElement());
+      } else pin.setLatLng(latlng);
+      ready();
+      rotate(heading);
+      drawPath();
+    }
+    map.on("click", e => setSpot(e.latlng));
+
+    // Which buttons the map screen shows
+    function ready() {
+      $("addNext").hidden = !tourMode;
+      $("addNext").disabled = !spot;
+      $("toPublish").disabled = !spot || (tourMode && !tour.length);
+      $("toPublish").textContent = tourMode ? "Publish tour" : "Next step";
+      $("step2").textContent = tourMode ? `Tour · photo ${tour.length + 1}` : "Step 2 / 3";
+    }
+    function start(isTour) {
+      tourMode = isTour; adding = false; tour = []; spot = null;
+      pin.remove(); path.clearLayers();
+    }
+
+    /* Loading a photo */
+    async function load(file) {
+      if (!file) return;
+      say("Loading photo…");
+      try {
+        const bmp = await createImageBitmap(file);
+        const { width, height } = bmp;
+        if (file.type !== "image/jpeg" || width !== height * 2 || width < 3840)
+          throw new Error(`Need a 2:1 JPEG at least 3840 × 1920. This one is ${width} × ${height}.`);
+        if (adding) tour.push({ photo, spot, heading, taken });
+        adding = false;
+        photo = { file, width, height };
+        show("preview");
+        preview(bmp);
+        bmp.close();
+      } catch (e) { return say(e.message, true); }
+      spot = null; taken = null; heading = 0;
+      pin.remove();
+      const previous = tour[tour.length - 1];
+      if (previous) heading = previous.heading;
+      else map.setView([20, 0], 2);
+      describe(); ready(); drawPath();
+      try {
+        const head = new TextDecoder("latin1").decode(await file.slice(0, 262144).arrayBuffer());
+        heading = Number(head.match(/PoseHeadingDegrees(?:="|>)([\d.]+)/)?.[1] ?? heading);
+        taken = (await exifr.parse(file))?.DateTimeOriginal || null;
+        const gps = await exifr.gps(file);
+        if (gps) setSpot(L.latLng(gps.latitude, gps.longitude));
+      } catch { }
+      if (!spot && previous) {
+        // First guess: 5 m ahead of the previous photo
+        const angle = previous.heading * Math.PI / 180, { lat, lng } = previous.spot;
+        setSpot(L.latLng(lat + 5 * Math.cos(angle) / 111320,
+          lng + 5 * Math.sin(angle) / (111320 * Math.cos(lat * Math.PI / 180))));
+      }
+    }
+    document.querySelectorAll(".pick").forEach(b => b.onclick = () => { start(false); $("file").click(); });
+    $("makeTour").onclick = () => { start(true); $("file").click(); };
+    $("addNext").onclick = () => { adding = true; $("file").click(); };
+    $("file").onchange = e => { load(e.target.files[0]); e.target.value = ""; };
+    addEventListener("dragover", e => e.preventDefault());
+    addEventListener("drop", e => {
+      e.preventDefault();
+      if (!$("s1").hidden || !$("done").hidden) { start(false); load(e.dataTransfer.files[0]); }
     });
-    L.DomEvent.disableClickPropagation(pin.getElement());
-  } else pin.setLatLng(latlng);
-  $("toPublish").disabled = false;
-  rotate(heading);
-}
-map.on("click", e => setSpot(e.latlng));
+    $("toMap").onclick = () => {
+      show("s2");
+      map.invalidateSize();
+      if (spot) map.setView(spot, tourMode ? 19 : 15);
+    };
+    $("toPublish").onclick = () => {
+      $("go").textContent = tourMode ? "Publish tour" : "Publish!";
+      show("s3");
+    };
 
-/* Loading a photo */
-async function load(file) {
-  if (!file) return;
-  say("Loading photo…");
-  try {
-    const bmp = await createImageBitmap(file);
-    const { width, height } = bmp;
-    if (file.type !== "image/jpeg" || width !== height * 2 || width < 3840)
-      throw new Error(`Need a 2:1 JPEG at least 3840 × 1920. This one is ${width} × ${height}.`);
-    photo = { file, width, height };
-    show("preview");
-    preview(bmp);
-    bmp.close();
-  } catch (e) { return say(e.message, true); }
-  spot = null; taken = null; heading = 0;
-  pin.remove();
-  $("toPublish").disabled = true;
-  map.setView([20, 0], 2);
-  describe();
-  try {
-    const head = new TextDecoder("latin1").decode(await file.slice(0, 262144).arrayBuffer());
-    heading = Number(head.match(/PoseHeadingDegrees(?:="|>)([\d.]+)/)?.[1] || 0);
-    taken = (await exifr.parse(file))?.DateTimeOriginal || null;
-    const gps = await exifr.gps(file);
-    if (gps) setSpot(L.latLng(gps.latitude, gps.longitude));
-  } catch {}
-}
-document.querySelectorAll(".pick").forEach(b => b.onclick = () => $("file").click());
-$("file").onchange = e => { load(e.target.files[0]); e.target.value = ""; };
-addEventListener("dragover", e => e.preventDefault());
-addEventListener("drop", e => {
-  e.preventDefault();
-  if (!$("s1").hidden || !$("done").hidden) load(e.dataTransfer.files[0]);
-});
-$("toMap").onclick = () => {
-  show("s2");
-  map.invalidateSize();
-  if (spot) map.setView(spot, 15);
-};
-$("toPublish").onclick = () => show("s3");
+    /* Publishing */
+    // Writes the 360 metadata with your rotation. Image pixels are not re-encoded.
+    async function withMetadata({ photo: { file, width, height }, heading }) {
+      const data = new Uint8Array(await file.arrayBuffer());
+      const fields = {
+        ProjectionType: "equirectangular", UsePanoramaViewer: "True",
+        FullPanoWidthPixels: width, FullPanoHeightPixels: height,
+        CroppedAreaImageWidthPixels: width, CroppedAreaImageHeightPixels: height,
+        CroppedAreaLeftPixels: 0, CroppedAreaTopPixels: 0, PoseHeadingDegrees: Math.round(heading) % 360
+      };
+      const attrs = Object.entries(fields).map(([k, v]) => `GPano:${k}="${v}"`).join(" ");
+      const id = "http://ns.adobe.com/xap/1.0/\0";
+      const xmp = new TextEncoder().encode(id + '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" ' +
+        `xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" ${attrs}/></rdf:RDF></x:xmpmeta>`);
+      const size = xmp.length + 2;
+      const parts = [data.subarray(0, 2)];
+      let pos = 2, added = false;
+      const add = () => { parts.push(new Uint8Array([0xff, 0xe1, size >> 8, size & 255]), xmp); added = true; };
+      while (data[pos] === 0xff && data[pos + 1] >= 0xe0 && data[pos + 1] <= 0xef) {
+        const end = pos + 2 + data[pos + 2] * 256 + data[pos + 3];
+        const old = new TextDecoder("latin1").decode(data.subarray(pos + 4, pos + 4 + id.length)) === id;
+        if (!added && data[pos + 1] > 0xe1) add();
+        if (!old) parts.push(data.subarray(pos, end));
+        pos = end;
+      }
+      if (!added) add();
+      parts.push(data.subarray(pos));
+      return new Uint8Array(await new Blob(parts).arrayBuffer());
+    }
+    function signIn(clientId) {
+      return new Promise((resolve, reject) => {
+        google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: "https://www.googleapis.com/auth/streetviewpublish",
+          callback: r => r.access_token ? resolve(r.access_token) : reject(new Error(r.error)),
+          error_callback: e => reject(new Error("Sign-in failed: " + e.type))
+        }).requestAccessToken();
+      });
+    }
+    async function send(step, url, options) {
+      let r;
+      try { r = await fetch(url, options); }
+      catch { throw new Error(`${step} was blocked or the connection dropped. Try again.`); }
+      if (!r.ok) throw new Error(`${step} failed (${r.status}): ${(await r.text()).slice(0, 500)}`);
+      return r;
+    }
+    let now = null;
+    function current() {
+      if (now?.photo !== photo) now = { photo };
+      return Object.assign(now, { spot, heading, taken });
+    }
+    async function upload(item, auth, json) {
+      const body = await withMetadata(item);
+      if (body.length > 75 * 1024 * 1024) throw new Error("File is over 75 MB.");
+      const { uploadUrl } = await (await send("Starting the upload", `${API}/photo:startUpload`,
+        { method: "POST", headers: json, body: "{}" })).json();
+      await send("Uploading the photo", uploadUrl, {
+        method: "POST", body, headers: {
+          ...auth,
+          "Content-Type": "image/jpeg", "X-Goog-Upload-Protocol": "raw",
+          "X-Goog-Upload-Content-Length": String(body.length)
+        }
+      });
+      return (await send("Publishing", `${API}/photo`, {
+        method: "POST", headers: json,
+        body: JSON.stringify({
+          uploadReference: { uploadUrl },
+          pose: { latLngPair: { latitude: item.spot.lat, longitude: item.spot.lng } },
+          captureTime: (item.taken instanceof Date ? item.taken : new Date()).toISOString()
+        })
+      })).json();
+    }
+    function showDone(isTour) {
+      show("done");
+      $("doneTitle").textContent = isTour ? "Tour uploaded" : "Photo published";
+      $("doneText").textContent = isTour
+        ? "Once Google has processed the photos, tap Connect tour to add the arrows. This can take days."
+        : "Photo published. Thank you for using Parch Publiszer.";
+      document.querySelector(".check").textContent = isTour ? "Connect tour" : "Check last upload";
+      tourScreen = isTour;
+    }
+    function showTour() {
+      showDone(true);
+      $("maps").hidden = true;
+    }
+    let tourScreen = false;
+    $("unfinished").hidden = !saved;
+    $("unfinished").onclick = showTour;
+    async function connectTour(auth) {
+      const missing = [];
+      for (const [i, id] of saved.entries()) {
+        say(`Checking photo ${i + 1} of ${saved.length}…`);
+        try { await send("Checking", `${API}/photo/${encodeURIComponent(id)}`, { headers: auth }); }
+        catch (e) {
+          if (!e.message.startsWith("Checking failed (404)")) throw e;
+          missing.push(i + 1);
+        }
+      }
+      if (missing.length) return say(`Google is still processing photo ${missing.join(", ")}. Check again later.`);
+      for (const [i, id] of saved.entries()) {
+        say(`Connecting photo ${i + 1} of ${saved.length}…`);
+        const connections = [saved[i - 1], saved[i + 1]].filter(Boolean).map(n => ({ target: { id: n } }));
+        await send("Connecting", `${API}/photo/${encodeURIComponent(id)}?updateMask=connections`, {
+          method: "PUT", headers: { ...auth, "Content-Type": "application/json" },
+          body: JSON.stringify({ photoId: { id }, connections })
+        });
+      }
+      saved = null;
+      try { localStorage.removeItem("tour"); } catch { }
+      $("unfinished").hidden = true;
+      say("Tour connected. The arrows may take a while to appear on Maps.");
+    }
+    $("go").onclick = async () => {
+      const clientId = $("client").value.trim();
+      if (!clientId) return say("Paste your OAuth client ID.", true);
+      if (!window.google) return say("Google sign-in hasn’t loaded. Check your connection or ad blocker.", true);
+      try { localStorage.setItem("clientId", clientId); } catch { }
+      $("go").disabled = true;
+      try {
+        say("Signing in…");
+        const auth = { Authorization: "Bearer " + await signIn(clientId) };
+        const json = { ...auth, "Content-Type": "application/json" };
+        const items = tourMode ? [...tour, current()] : [current()];
+        let result;
+        for (const [i, item] of items.entries()) {
+          if (item.id) continue;
+          say(tourMode ? `Uploading ${i + 1} of ${items.length}…` : "Uploading…");
+          result = await upload(item, auth, json);
+          item.id = result.photoId.id;
+        }
+        if (tourMode) {
+          saved = items.map(t => t.id);
+          try { localStorage.setItem("tour", JSON.stringify(saved)); } catch { }
+          showTour();
+        } else {
+          lastPhoto = result.photoId.id;
+          try { localStorage.setItem("lastPhoto", lastPhoto); } catch { }
+          showDone(false);
+          $("maps").hidden = !result.shareLink;
+          if (result.shareLink) $("link").href = result.shareLink;
+        }
+      } catch (e) { say(e.message, true); }
+      $("go").disabled = false;
+    };
 
-/* Publishing */
-// Writes the 360 metadata with your rotation. Image pixels are not re-encoded.
-async function withMetadata({ file, width, height }) {
-  const data = new Uint8Array(await file.arrayBuffer());
-  const fields = { ProjectionType: "equirectangular", UsePanoramaViewer: "True",
-    FullPanoWidthPixels: width, FullPanoHeightPixels: height,
-    CroppedAreaImageWidthPixels: width, CroppedAreaImageHeightPixels: height,
-    CroppedAreaLeftPixels: 0, CroppedAreaTopPixels: 0, PoseHeadingDegrees: Math.round(heading) % 360 };
-  const attrs = Object.entries(fields).map(([k, v]) => `GPano:${k}="${v}"`).join(" ");
-  const id = "http://ns.adobe.com/xap/1.0/\0";
-  const xmp = new TextEncoder().encode(id + '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
-    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" ' +
-    `xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" ${attrs}/></rdf:RDF></x:xmpmeta>`);
-  const size = xmp.length + 2;
-  const parts = [data.subarray(0, 2)];
-  let pos = 2, added = false;
-  const add = () => { parts.push(new Uint8Array([0xff, 0xe1, size >> 8, size & 255]), xmp); added = true; };
-  while (data[pos] === 0xff && data[pos + 1] >= 0xe0 && data[pos + 1] <= 0xef) {
-    const end = pos + 2 + data[pos + 2] * 256 + data[pos + 3];
-    const old = new TextDecoder("latin1").decode(data.subarray(pos + 4, pos + 4 + id.length)) === id;
-    if (!added && data[pos + 1] > 0xe1) add();
-    if (!old) parts.push(data.subarray(pos, end));
-    pos = end;
-  }
-  if (!added) add();
-  parts.push(data.subarray(pos));
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
-}
-function signIn(clientId) {
-  return new Promise((resolve, reject) => {
-    google.accounts.oauth2.initTokenClient({
-      client_id: clientId,
-      scope: "https://www.googleapis.com/auth/streetviewpublish",
-      callback: r => r.access_token ? resolve(r.access_token) : reject(new Error(r.error)),
-      error_callback: e => reject(new Error("Sign-in failed: " + e.type))
-    }).requestAccessToken();
-  });
-}
-async function send(step, url, options) {
-  let r;
-  try { r = await fetch(url, options); }
-  catch { throw new Error(`${step} was blocked or the connection dropped. Try again.`); }
-  if (!r.ok) throw new Error(`${step} failed (${r.status}): ${(await r.text()).slice(0, 500)}`);
-  return r;
-}
-$("go").onclick = async () => {
-  const clientId = $("client").value.trim();
-  if (!clientId) return say("Paste your OAuth client ID.", true);
-  if (!window.google) return say("Google sign-in hasn’t loaded. Check your connection or ad blocker.", true);
-  try { localStorage.setItem("clientId", clientId); } catch {}
-  $("go").disabled = true;
-  try {
-    say("Signing in…");
-    const auth = { Authorization: "Bearer " + await signIn(clientId) };
-    const json = { ...auth, "Content-Type": "application/json" };
-    say("Uploading…");
-    const body = await withMetadata(photo);
-    if (body.length > 75 * 1024 * 1024) throw new Error("File is over 75 MB.");
-    const { uploadUrl } = await (await send("Starting the upload", `${API}/photo:startUpload`,
-      { method: "POST", headers: json, body: "{}" })).json();
-    await send("Uploading the photo", uploadUrl, { method: "POST", body, headers: { ...auth,
-      "Content-Type": "image/jpeg", "X-Goog-Upload-Protocol": "raw",
-      "X-Goog-Upload-Content-Length": String(body.length) } });
-    const result = await (await send("Publishing", `${API}/photo`, { method: "POST", headers: json,
-      body: JSON.stringify({ uploadReference: { uploadUrl },
-        pose: { latLngPair: { latitude: spot.lat, longitude: spot.lng } },
-        captureTime: (taken instanceof Date ? taken : new Date()).toISOString() }) })).json();
-    try { localStorage.setItem("lastPhoto", result.photoId.id); } catch {}
-    lastPhoto = result.photoId.id;
-    show("done");
-    $("maps").hidden = !result.shareLink;
-    if (result.shareLink) $("link").href = result.shareLink;
-  } catch (e) { say(e.message, true); }
-  $("go").disabled = false;
-};
-
-/* Ask Google what happened to the last upload */
-let lastPhoto = null;
-try { lastPhoto = localStorage.getItem("lastPhoto"); } catch {}
-document.querySelectorAll(".check").forEach(button => button.onclick = async () => {
-  const clientId = $("client").value.trim();
-  if (!lastPhoto || !clientId || !window.google) return say("Can’t check yet. Reload the page and try again.", true);
-  try {
-    const token = await signIn(clientId);
-    const info = await (await send("Checking", `${API}/photo/${encodeURIComponent(lastPhoto)}`,
-      { headers: { Authorization: "Bearer " + token } })).json();
-    if (info.mapsPublishStatus === "PUBLISHED") say("Google says: published on Maps.");
-    else if (info.mapsPublishStatus === "REJECTED_UNKNOWN") say("Google rejected this photo and gave no reason.", true);
-    else say("Google hasn’t published it yet. It may still be processing, so check again later.");
-    if (info.shareLink) { $("link").href = info.shareLink; $("maps").hidden = false; }
-  } catch (e) {
-    if (e.message.startsWith("Checking failed (404)"))
-      say("Google is still processing your photo. Check again in a few hours.");
-    else say(e.message, true);
-  }
-});
-</script>
+    /* Ask Google what happened to the last upload */
+    let lastPhoto = null;
+    try { lastPhoto = localStorage.getItem("lastPhoto"); } catch { }
+    document.querySelectorAll(".check").forEach(button => button.onclick = async () => {
+      const clientId = $("client").value.trim();
+      if (!(tourScreen ? saved : lastPhoto) || !clientId || !window.google) return say("Can’t check yet. Reload the page and try again.", true);
+      try {
+        const token = await signIn(clientId);
+        if (tourScreen) return await connectTour({ Authorization: "Bearer " + token });
+        const info = await (await send("Checking", `${API}/photo/${encodeURIComponent(lastPhoto)}`,
+          { headers: { Authorization: "Bearer " + token } })).json();
+        if (info.mapsPublishStatus === "PUBLISHED") say("Google says: published on Maps.");
+        else if (info.mapsPublishStatus === "REJECTED_UNKNOWN") say("Google rejected this photo and gave no reason.", true);
+        else say("Google hasn’t published it yet. It may still be processing, so check again later.");
+        if (info.shareLink) { $("link").href = info.shareLink; $("maps").hidden = false; }
+      } catch (e) {
+        if (e.message.startsWith("Checking failed (404)"))
+          say("Google is still processing your photo. Check again in a few hours.");
+        else say(e.message, true);
+      }
+    });
+  </script>
 </body>
+
 </html>
