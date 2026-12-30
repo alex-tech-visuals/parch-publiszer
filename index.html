@@ -31,7 +31,7 @@ button:focus-visible,.handle:focus-visible{outline:3px solid #000}
 #res.low{color:#d00000}
 button.outline{background:#fff;color:#398580;border:1px solid #398580}
 input[type=text]{box-sizing:border-box;width:min(372px,100%);height:52px;padding:0 15px;font:inherit;background:#e6e6e6;border:0;border-radius:6px}
-#status{max-width:420px;overflow-wrap:anywhere}
+#status{white-space:pre-line;max-width:420px;overflow-wrap:anywhere}
 a,button.check,button.text{color:#0b4f3a;text-decoration:underline}
 button.check,button.text{background:none;height:auto;padding:0;font-weight:400}
 button[hidden]{display:none}
@@ -51,6 +51,7 @@ button[hidden]{display:none}
   <p>Welcome to Parch Publiszer. Upload a 360 panorama to get started.</p>
   <div class="row"><button class="pick">Upload 360 photo</button><button class="tourStart">Make a tour</button></div>
   <button class="text" id="unfinished" hidden>Unfinished tour</button>
+  <button class="text" id="arrows">Check arrows</button>
 </section>
 <section id="s2" hidden>
   <small>Step 2 / 3</small>
@@ -138,7 +139,8 @@ function preview(url) {
   img.onload = () => {
     if (url !== shown) return;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.min(4096, renderer.capabilities.maxTextureSize);
+    // Phones get a lighter preview. The uploaded file keeps its full size.
+    canvas.width = Math.min(matchMedia("(pointer: coarse)").matches ? 2048 : 4096, renderer.capabilities.maxTextureSize);
     canvas.height = canvas.width / 2;
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     ball.material.map?.dispose();
@@ -147,6 +149,7 @@ function preview(url) {
     yaw = Math.PI / 2; pitch = 0; camera.fov = 70;
     draw();
   };
+  img.onerror = () => say("The preview couldn’t load on this device. You can still publish.", true);
   img.src = url;
 }
 function look(dx, dy) {
@@ -189,10 +192,15 @@ addEventListener("resize", () => renderer && draw());
 
 /* Map */
 const map = L.map("map").setView([20, 0], 2);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
+const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 21, maxNativeZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
+const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 21, maxNativeZoom: 18,
+  attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics"
+});
+L.control.layers({ Map: streets, Satellite: satellite }, null, { collapsed: false }).addTo(map);
 const icon = L.divIcon({ className: "wedge", iconSize: [180, 180], html:
   '<svg width="180" height="180" viewBox="-90 -90 180 180">' +
   '<defs><radialGradient id="fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="62">' +
@@ -304,9 +312,14 @@ async function load(file) {
   say("Loading photo…");
   let photo;
   try {
-    const bmp = await createImageBitmap(file);
-    const { width, height } = bmp;
-    bmp.close();
+    const probe = new Image(), probeUrl = URL.createObjectURL(file);
+    probe.src = probeUrl;
+    await new Promise((done, fail) => {
+      probe.onload = done;
+      probe.onerror = () => fail(new Error("This device couldn’t open the photo. Try a smaller copy."));
+    });
+    const { naturalWidth: width, naturalHeight: height } = probe;
+    URL.revokeObjectURL(probeUrl);
     if (file.type !== "image/jpeg" || width !== height * 2)
       throw new Error(`Need a 2:1 JPEG. This one is ${width} × ${height}.`);
     photo = { file, width, height };
@@ -447,6 +460,27 @@ async function connectTour(auth) {
   $("unfinished").hidden = true;
   say("Tour connected. The arrows may take a while to appear on Maps.");
 }
+// Shows how many links Google has stored on your newest photos
+$("arrows").onclick = async () => {
+  const clientId = $("client").value.trim();
+  if (!clientId || !window.google) return say("Publish once in this browser first, so the client ID is saved.", true);
+  try {
+    const token = await signIn(clientId);
+    say("Checking…");
+    let photos = [], page = "";
+    do {
+      const data = await (await send("Checking", `${API}/photos?view=BASIC&pageSize=100&pageToken=${encodeURIComponent(page)}`,
+        { headers: { Authorization: "Bearer " + token } })).json();
+      photos.push(...(data.photos || []));
+      page = data.nextPageToken || "";
+    } while (page);
+    photos.sort((a, b) => String(b.uploadTime).localeCompare(String(a.uploadTime)));
+    say(photos.slice(0, 8).map(p => {
+      const when = p.uploadTime ? new Date(p.uploadTime).toLocaleString() : "Unknown time";
+      return `${when}: ${p.connections?.length || 0} link(s), ${p.mapsPublishStatus || "status unknown"}`;
+    }).join("\n") || "No photos found on this account.");
+  } catch (e) { say(e.message, true); }
+};
 $("go").onclick = async () => {
   const clientId = $("client").value.trim();
   if (!clientId) return say("Paste your OAuth client ID.", true);
